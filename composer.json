@@ -20,7 +20,7 @@
         }
     },
     "require": {
-        "php": "^8.3",
+        "php": "^8.4",
         "ext-curl": "*",
         "ext-json": "*",
         "ext-simplexml": "*",
@@ -30,7 +30,7 @@
         "plesk/api-php-lib": "^1.1",
         "upmind/20i-php-sdk": "^1.1",
         "upmind/enhance-sdk": "dev-feature/guzzle-8-support as 12.26.3",
-        "upmind/provision-provider-base": "dev-feature/base-v5-support as 5.0.0"
+        "upmind/provision-provider-base": "dev-v5-dev as 5.0.0"
     },
     "require-dev": {
         "phpstan/phpstan": "^2.0",

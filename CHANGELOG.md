@@ -4,7 +4,7 @@ All notable changes to the package will be documented in this file.
 
 ## Unreleased
 
-- Require PHP 8.3; support PHP 8.3, 8.4 and 8.5
+- Require PHP 8.4; support PHP 8.4 and 8.5
 - Require Laravel 13 (`illuminate/support` ^13.0)
 - Require `upmind/provision-provider-base` ^5.0 (Guzzle 8)
 - Require `giggsey/libphonenumber-for-php-lite` ^9
