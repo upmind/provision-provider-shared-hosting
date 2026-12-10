@@ -20,8 +20,7 @@ use Upmind\ProvisionProviders\SharedHosting\Tests\Unit\TestCase;
  * Shared helpers for CyberPanel tests: a Guzzle client backed by a queue of
  * mocked responses, plus a record of every request sent.
  *
- * Data sets are built with validation disabled, and rule parsing is given a
- * standalone validator, so the tests don't need a Laravel application.
+ * Data sets validate against the base rules of the shared test case.
  */
 abstract class CyberPanelTestCase extends TestCase
 {
@@ -48,13 +47,13 @@ abstract class CyberPanelTestCase extends TestCase
      */
     protected function makeConfiguration(array $overrides = []): Configuration
     {
-        return $this->withoutValidation(Configuration::create(array_merge([
+        return Configuration::create(array_merge([
             'hostname' => 'cp.example.com',
             'port' => 8090,
             'username' => 'admin',
             'password' => 's3cret',
             'ssl_verify' => false,
-        ], $overrides)));
+        ], $overrides));
     }
 
     protected function makeClient(string $baseUri = 'https://cp.example.com:8090/'): Client
@@ -115,14 +114,12 @@ abstract class CyberPanelTestCase extends TestCase
     }
 
     /**
-     * Read a result data set's values without triggering validation.
+     * Read a result data set's values. This validates the result.
      *
      * @return array<string, mixed>
      */
     protected function resultValues(DataSet $result): array
     {
-        $result->autoValidation(false);
-
         return $result->toArray();
     }
 

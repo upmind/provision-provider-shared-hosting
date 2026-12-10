@@ -113,11 +113,11 @@ class ApiTest extends CyberPanelTestCase
     {
         $this->queueJson(['createWebSiteStatus' => 1]);
 
-        $params = $this->withoutValidation(CreateParams::create([
+        $params = CreateParams::create([
             'domain' => 'example.com',
             'email' => 'owner@example.com',
             'package_name' => 'Default',
-        ]));
+        ]);
 
         $this->makeApi()->createAccount($params, 'exampl12', 'P4ssword!');
 
@@ -137,11 +137,11 @@ class ApiTest extends CyberPanelTestCase
     {
         $this->queueJson(['createWebSiteStatus' => 0, 'error_message' => 'Domain already exists']);
 
-        $params = $this->withoutValidation(CreateParams::create([
+        $params = CreateParams::create([
             'domain' => 'example.com',
             'email' => 'owner@example.com',
             'package_name' => 'Default',
-        ]));
+        ]);
 
         $error = $this->catchProvisionError(function () use ($params) {
             $this->makeApi()->createAccount($params, 'exampl12', 'P4ssword!');

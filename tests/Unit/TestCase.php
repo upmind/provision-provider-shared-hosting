@@ -4,17 +4,19 @@ declare(strict_types=1);
 
 namespace Upmind\ProvisionProviders\SharedHosting\Tests\Unit;
 
+use Illuminate\Container\Container;
+use Illuminate\Contracts\Validation\Factory as ValidatorFactoryContract;
 use Illuminate\Translation\ArrayLoader;
 use Illuminate\Translation\Translator;
 use Illuminate\Validation\Factory as ValidatorFactory;
 use PHPUnit\Framework\TestCase as BaseTestCase;
+use Upmind\ProvisionBase\Laravel\ValidationServiceProvider;
 use Upmind\ProvisionBase\Provider\DataSet\DataSet;
 use Upmind\ProvisionBase\Provider\DataSet\RuleParser;
-use Upmind\ProvisionBase\Provider\DataSet\Validator as DataSetValidator;
 
 /**
- * Gives data sets a standalone validator factory, so the tests don't need a
- * Laravel application. The factory has no base custom rules, e.g. `domain_name`.
+ * Gives data sets a validator factory with the base validation rules, so the
+ * tests validate data sets without a Laravel application.
  */
 abstract class TestCase extends BaseTestCase
 {
@@ -22,18 +24,23 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
 
-        $factory = new ValidatorFactory(new Translator(new ArrayLoader(), 'en'));
-        $factory->resolver(function ($translator, $data, $rules, $messages, $customAttributes) use ($factory) {
-            return new DataSetValidator($factory, $translator, $data, $rules, $messages, $customAttributes);
+        $app = new Container();
+        Container::setInstance($app);
+        $app->singleton('validator', function (Container $app) {
+            return new ValidatorFactory(new Translator(new ArrayLoader(), 'en'), $app);
         });
+        $app->alias('validator', ValidatorFactoryContract::class);
 
-        DataSet::setValidatorFactory($factory);
-        RuleParser::setValidator($factory->make([], []));
+        // Registers the base rules and sets the data set validator factory.
+        (new ValidationServiceProvider($app))->boot();
+
+        RuleParser::setValidator(DataSet::getValidatorFactory()->make([], []));
     }
 
     protected function tearDown(): void
     {
         DataSet::setValidatorFactory(null);
+        Container::setInstance(null);
 
         parent::tearDown();
     }

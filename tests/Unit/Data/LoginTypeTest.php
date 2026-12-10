@@ -11,8 +11,7 @@ use Upmind\ProvisionProviders\SharedHosting\Tests\Unit\TestCase;
 /**
  * Validation of the optional login `type` param and the url/token login result.
  *
- * Data sets are validated by a standalone validator factory, so the tests
- * don't need a Laravel application.
+ * Data sets validate against the base rules of the shared test case.
  */
 class LoginTypeTest extends TestCase
 {

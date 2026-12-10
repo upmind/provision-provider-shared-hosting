@@ -20,9 +20,8 @@ use Upmind\ProvisionProviders\SharedHosting\Tests\Unit\TestCase;
 /**
  * getLoginUrl() with `type` = `token`, against mocked Enhance API responses.
  *
- * Params and configuration are built with validation disabled, and results are
- * validated by a standalone validator factory, so the tests don't need a
- * Laravel application.
+ * Params, configuration and results validate against the base rules of the
+ * shared test case.
  */
 class LoginTokenTest extends TestCase
 {
@@ -50,11 +49,11 @@ class LoginTokenTest extends TestCase
      */
     protected function makeProvider(array $responses): Provider
     {
-        $configuration = $this->withoutValidation(Configuration::create([
+        $configuration = Configuration::create([
             'hostname' => 'cp.example.com',
             'org_id' => 'reseller-org-id',
             'access_token' => 'access-token',
-        ]));
+        ]);
 
         $stack = HandlerStack::create(new MockHandler($responses));
         $stack->push(Middleware::history($this->history));
@@ -91,12 +90,12 @@ class LoginTokenTest extends TestCase
             new Response(201, ['Content-Type' => 'application/json'], json_encode('session-token')),
         ]);
 
-        $result = $provider->getLoginUrl($this->withoutValidation(GetLoginUrlParams::create([
+        $result = $provider->getLoginUrl(GetLoginUrlParams::create([
             'customer_id' => 'customer-org-id',
             'username' => 'owner@example.com',
             'user_ip' => '192.0.2.1',
             'type' => 'token',
-        ])));
+        ]));
 
         $this->assertSame('token', $result->type);
         $this->assertSame('session-token', $result->token);
