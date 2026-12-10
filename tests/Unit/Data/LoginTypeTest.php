@@ -4,15 +4,9 @@ declare(strict_types=1);
 
 namespace Upmind\ProvisionProviders\SharedHosting\Tests\Unit\Data;
 
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Translation\ArrayLoader;
-use Illuminate\Translation\Translator;
-use Illuminate\Validation\Factory as ValidatorFactory;
-use PHPUnit\Framework\TestCase;
-use Upmind\ProvisionBase\Provider\DataSet\RuleParser;
-use Upmind\ProvisionBase\Provider\DataSet\Validator as DataSetValidator;
 use Upmind\ProvisionProviders\SharedHosting\Data\GetLoginUrlParams;
 use Upmind\ProvisionProviders\SharedHosting\Data\LoginUrl;
+use Upmind\ProvisionProviders\SharedHosting\Tests\Unit\TestCase;
 
 /**
  * Validation of the optional login `type` param and the url/token login result.
@@ -22,19 +16,6 @@ use Upmind\ProvisionProviders\SharedHosting\Data\LoginUrl;
  */
 class LoginTypeTest extends TestCase
 {
-    protected function setUp(): void
-    {
-        parent::setUp();
-
-        $factory = new ValidatorFactory(new Translator(new ArrayLoader(), 'en'));
-        $factory->resolver(function ($translator, $data, $rules, $messages, $customAttributes) use ($factory) {
-            return new DataSetValidator($factory, $translator, $data, $rules, $messages, $customAttributes);
-        });
-
-        Validator::swap($factory);
-        RuleParser::setValidator($factory->make([], []));
-    }
-
     /**
      * @param array<string, mixed> $values
      */

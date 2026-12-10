@@ -41,13 +41,13 @@ class ProviderTest extends CyberPanelTestCase
     {
         $this->queueJson(['Default', 'Pro'], ['createWebSiteStatus' => 1]);
 
-        $result = $this->makeProvider()->create(CreateParams::create([
+        $result = $this->makeProvider()->create($this->withoutValidation(CreateParams::create([
             'domain' => 'example.com',
             'email' => 'owner@example.com',
             'package_name' => 'Pro',
             'username' => 'bob',
             'password' => 'P4ssword_+-',
-        ], false));
+        ])));
 
         $this->assertSame(['listPackage', 'createWebsite'], $this->calledFunctions());
 
@@ -73,11 +73,11 @@ class ProviderTest extends CyberPanelTestCase
     {
         $this->queueJson(['Default'], ['createWebSiteStatus' => 1]);
 
-        $result = $this->makeProvider()->create(CreateParams::create([
+        $result = $this->makeProvider()->create($this->withoutValidation(CreateParams::create([
             'domain' => 'my-site.example.com',
             'email' => 'owner@example.com',
             'package_name' => 'Default',
-        ], false));
+        ])));
 
         $payload = $this->requestPayload(1);
         $this->assertMatchesRegularExpression('/^mysite\d{1,2}$/', $payload['websiteOwner']);
@@ -95,7 +95,7 @@ class ProviderTest extends CyberPanelTestCase
     public function testCreateRequiresFields(array $params, string $expectedMessage): void
     {
         $error = $this->catchProvisionError(function () use ($params) {
-            $this->makeProvider()->create(CreateParams::create($params, false));
+            $this->makeProvider()->create($this->withoutValidation(CreateParams::create($params)));
         });
 
         $this->assertSame($expectedMessage, $error->getMessage());
@@ -124,11 +124,11 @@ class ProviderTest extends CyberPanelTestCase
         $this->queueJson(['Default']);
 
         $error = $this->catchProvisionError(function () {
-            $this->makeProvider()->create(CreateParams::create([
+            $this->makeProvider()->create($this->withoutValidation(CreateParams::create([
                 'domain' => 'example.com',
                 'email' => 'owner@example.com',
                 'package_name' => 'Missing',
-            ], false));
+            ])));
         });
 
         $this->assertSame('The requested package does not exist on the server', $error->getMessage());
@@ -140,11 +140,11 @@ class ProviderTest extends CyberPanelTestCase
         $this->queueJson(['Default'], ['createWebSiteStatus' => 0, 'error_message' => 'Domain exists']);
 
         $error = $this->catchProvisionError(function () {
-            $this->makeProvider()->create(CreateParams::create([
+            $this->makeProvider()->create($this->withoutValidation(CreateParams::create([
                 'domain' => 'example.com',
                 'email' => 'owner@example.com',
                 'package_name' => 'Default',
-            ], false));
+            ])));
         });
 
         $this->assertSame('Failed to create hosting account', $error->getMessage());
@@ -156,10 +156,10 @@ class ProviderTest extends CyberPanelTestCase
     {
         $this->queueJson(['status' => 1]);
 
-        $result = $this->makeProvider()->getInfo(AccountUsername::create([
+        $result = $this->makeProvider()->getInfo($this->withoutValidation(AccountUsername::create([
             'username' => 'bob',
             'domain' => 'example.com',
-        ], false));
+        ])));
 
         $this->assertSame(['getUserInfo'], $this->calledFunctions());
         $this->assertSame('bob', $this->requestPayload(0)['username']);
@@ -177,7 +177,9 @@ class ProviderTest extends CyberPanelTestCase
     {
         $this->queueJson(['status' => 1]);
 
-        $result = $this->makeProvider()->getInfo(AccountUsername::create(['username' => 'bob'], false));
+        $result = $this->makeProvider()->getInfo($this->withoutValidation(AccountUsername::create([
+            'username' => 'bob',
+        ])));
 
         $this->assertArrayNotHasKey('domain', $this->resultValues($result));
     }
@@ -187,7 +189,7 @@ class ProviderTest extends CyberPanelTestCase
         $this->queueJson(['status' => 0, 'error_message' => 'User does not exist']);
 
         $error = $this->catchProvisionError(function () {
-            $this->makeProvider()->getInfo(AccountUsername::create(['username' => 'ghost'], false));
+            $this->makeProvider()->getInfo($this->withoutValidation(AccountUsername::create(['username' => 'ghost'])));
         });
 
         $this->assertSame('Account not found', $error->getMessage());
@@ -197,11 +199,11 @@ class ProviderTest extends CyberPanelTestCase
 
     public function testGetLoginUrlReturnsPanelUrlWithCredentials(): void
     {
-        $result = $this->makeProvider()->getLoginUrl(GetLoginUrlParams::create([
+        $result = $this->makeProvider()->getLoginUrl($this->withoutValidation(GetLoginUrlParams::create([
             'username' => 'bob',
             'current_password' => 'P4ssword_+-',
             'user_ip' => '203.0.113.5',
-        ], false));
+        ])));
 
         $values = $this->resultValues($result);
         $this->assertSame('https://cp.example.com:8090/api/loginAPI', $values['login_url']);
@@ -216,10 +218,10 @@ class ProviderTest extends CyberPanelTestCase
     {
         $this->queueJson(['changeStatus' => 1]);
 
-        $result = $this->makeProvider()->getLoginUrl(GetLoginUrlParams::create([
+        $result = $this->makeProvider()->getLoginUrl($this->withoutValidation(GetLoginUrlParams::create([
             'username' => 'bob',
             'user_ip' => '203.0.113.5',
-        ], false));
+        ])));
 
         $this->assertSame(['changeUserPassAPI'], $this->calledFunctions());
         $payload = $this->requestPayload(0);
@@ -241,11 +243,11 @@ class ProviderTest extends CyberPanelTestCase
     {
         $this->queueJson(['changeStatus' => 1]);
 
-        $result = $this->makeProvider()->getLoginUrl(GetLoginUrlParams::create([
+        $result = $this->makeProvider()->getLoginUrl($this->withoutValidation(GetLoginUrlParams::create([
             'username' => 'bob',
             'current_password' => 'nT}O5Bk1Y6}J-ap',
             'user_ip' => '203.0.113.5',
-        ], false));
+        ])));
 
         $this->assertSame(['changeUserPassAPI'], $this->calledFunctions());
         $payload = $this->requestPayload(0);
@@ -266,10 +268,10 @@ class ProviderTest extends CyberPanelTestCase
     {
         $this->queueJson(['changeStatus' => 1]);
 
-        $result = $this->makeProvider()->changePassword(ChangePasswordParams::create([
+        $result = $this->makeProvider()->changePassword($this->withoutValidation(ChangePasswordParams::create([
             'username' => 'bob',
             'password' => 'N3w_Pass+word-',
-        ], false));
+        ])));
 
         $this->assertSame(['changeUserPassAPI'], $this->calledFunctions());
         $this->assertSame('bob', $this->requestPayload(0)['websiteOwner']);
@@ -281,10 +283,10 @@ class ProviderTest extends CyberPanelTestCase
     public function testChangePasswordRejectsDisallowedCharacters(string $password): void
     {
         $error = $this->catchProvisionError(function () use ($password) {
-            $this->makeProvider()->changePassword(ChangePasswordParams::create([
+            $this->makeProvider()->changePassword($this->withoutValidation(ChangePasswordParams::create([
                 'username' => 'bob',
                 'password' => $password,
-            ], false));
+            ])));
         });
 
         $this->assertSame(
@@ -314,11 +316,11 @@ class ProviderTest extends CyberPanelTestCase
     {
         $this->queueJson(['Default', 'Pro'], ['changePackage' => 1]);
 
-        $result = $this->makeProvider()->changePackage(ChangePackageParams::create([
+        $result = $this->makeProvider()->changePackage($this->withoutValidation(ChangePackageParams::create([
             'username' => 'bob',
             'domain' => 'example.com',
             'package_name' => 'Pro',
-        ], false));
+        ])));
 
         $this->assertSame(['listPackage', 'changePackageAPI'], $this->calledFunctions());
         $this->assertSame('example.com', $this->requestPayload(1)['websiteName']);
@@ -334,10 +336,10 @@ class ProviderTest extends CyberPanelTestCase
     public function testChangePackageRequiresDomain(): void
     {
         $error = $this->catchProvisionError(function () {
-            $this->makeProvider()->changePackage(ChangePackageParams::create([
+            $this->makeProvider()->changePackage($this->withoutValidation(ChangePackageParams::create([
                 'username' => 'bob',
                 'package_name' => 'Pro',
-            ], false));
+            ])));
         });
 
         $this->assertSame('Domain name is required for this operation', $error->getMessage());
@@ -347,10 +349,10 @@ class ProviderTest extends CyberPanelTestCase
     public function testChangePackageRequiresPackageName(): void
     {
         $error = $this->catchProvisionError(function () {
-            $this->makeProvider()->changePackage(ChangePackageParams::create([
+            $this->makeProvider()->changePackage($this->withoutValidation(ChangePackageParams::create([
                 'username' => 'bob',
                 'domain' => 'example.com',
-            ], false));
+            ])));
         });
 
         $this->assertSame('Package name is required', $error->getMessage());
@@ -362,11 +364,11 @@ class ProviderTest extends CyberPanelTestCase
         $this->queueJson(['Default']);
 
         $error = $this->catchProvisionError(function () {
-            $this->makeProvider()->changePackage(ChangePackageParams::create([
+            $this->makeProvider()->changePackage($this->withoutValidation(ChangePackageParams::create([
                 'username' => 'bob',
                 'domain' => 'example.com',
                 'package_name' => 'Missing',
-            ], false));
+            ])));
         });
 
         $this->assertSame('The requested package does not exist on the server', $error->getMessage());
@@ -379,11 +381,11 @@ class ProviderTest extends CyberPanelTestCase
     {
         $this->queueJson(['websiteStatus' => 1]);
 
-        $result = $this->makeProvider()->suspend(SuspendParams::create([
+        $result = $this->makeProvider()->suspend($this->withoutValidation(SuspendParams::create([
             'username' => 'bob',
             'domain' => 'example.com',
             'reason' => 'Overdue invoice',
-        ], false));
+        ])));
 
         $this->assertSame(['submitWebsiteStatus'], $this->calledFunctions());
         $this->assertSame('Suspend', $this->requestPayload(0)['state']);
@@ -399,10 +401,10 @@ class ProviderTest extends CyberPanelTestCase
     {
         $this->queueJson(['websiteStatus' => 1]);
 
-        $result = $this->makeProvider()->unSuspend(AccountUsername::create([
+        $result = $this->makeProvider()->unSuspend($this->withoutValidation(AccountUsername::create([
             'username' => 'bob',
             'domain' => 'example.com',
-        ], false));
+        ])));
 
         $this->assertSame(['submitWebsiteStatus'], $this->calledFunctions());
         $this->assertSame('Activate', $this->requestPayload(0)['state']);
@@ -417,10 +419,10 @@ class ProviderTest extends CyberPanelTestCase
         $this->queueJson(['status' => 1, 'websiteDeleteStatus' => 1], ['status' => 1, 'deleteStatus' => 1]);
 
         $provider = $this->makeProvider();
-        $result = $provider->terminate(AccountUsername::create([
+        $result = $provider->terminate($this->withoutValidation(AccountUsername::create([
             'username' => 'bob',
             'domain' => 'example.com',
-        ], false));
+        ])));
 
         $this->assertSame(['deleteWebsite', 'submitUserDeletion'], $this->calledFunctions());
         $this->assertSame([2], $provider->waits);
@@ -434,10 +436,10 @@ class ProviderTest extends CyberPanelTestCase
         $this->queueJson(['status' => 0, 'websiteDeleteStatus' => 0, 'error_message' => 'Website not found.']);
 
         $error = $this->catchProvisionError(function () {
-            $this->makeProvider()->terminate(AccountUsername::create([
+            $this->makeProvider()->terminate($this->withoutValidation(AccountUsername::create([
                 'username' => 'bob',
                 'domain' => 'example.com',
-            ], false));
+            ])));
         });
 
         $this->assertSame('Failed to delete hosting website', $error->getMessage());
@@ -448,9 +450,9 @@ class ProviderTest extends CyberPanelTestCase
     {
         $this->queueJson(['status' => 1, 'deleteStatus' => 1]);
 
-        $result = $this->makeProvider()->terminate(AccountUsername::create([
+        $result = $this->makeProvider()->terminate($this->withoutValidation(AccountUsername::create([
             'username' => 'bob',
-        ], false));
+        ])));
 
         $this->assertSame(['submitUserDeletion'], $this->calledFunctions());
         $this->assertSame('bob', $this->requestPayload(0)['accountUsername']);
@@ -463,9 +465,9 @@ class ProviderTest extends CyberPanelTestCase
         $this->queueJson(['status' => 0, 'deleteStatus' => 0, 'error_message' => 'Not enough privileges.']);
 
         $error = $this->catchProvisionError(function () {
-            $this->makeProvider()->terminate(AccountUsername::create([
+            $this->makeProvider()->terminate($this->withoutValidation(AccountUsername::create([
                 'username' => 'bob',
-            ], false));
+            ])));
         });
 
         $this->assertSame('Failed to delete hosting account', $error->getMessage());
@@ -475,7 +477,7 @@ class ProviderTest extends CyberPanelTestCase
     public function testDomainCentricOperationsRequireDomain(string $method, string $paramsClass): void
     {
         $provider = $this->makeProvider();
-        $params = call_user_func([$paramsClass, 'create'], ['username' => 'bob'], false);
+        $params = $this->withoutValidation(call_user_func([$paramsClass, 'create'], ['username' => 'bob']));
 
         $error = $this->catchProvisionError(function () use ($provider, $method, $params) {
             $provider->{$method}($params);
@@ -502,7 +504,7 @@ class ProviderTest extends CyberPanelTestCase
     public function testUnsupportedOperations(string $method, string $paramsClass): void
     {
         $provider = $this->makeProvider();
-        $params = call_user_func([$paramsClass, 'create'], ['username' => 'bob'], false);
+        $params = $this->withoutValidation(call_user_func([$paramsClass, 'create'], ['username' => 'bob']));
 
         $error = $this->catchProvisionError(function () use ($provider, $method, $params) {
             $provider->{$method}($params);
@@ -619,13 +621,13 @@ class ProviderTest extends CyberPanelTestCase
     {
         $this->queueJson(['Default'], ['createWebSiteStatus' => 1]);
 
-        $result = $this->makeProvider()->create(CreateParams::create([
+        $result = $this->makeProvider()->create($this->withoutValidation(CreateParams::create([
             'domain' => 'example.com',
             'email' => 'owner@example.com',
             'package_name' => 'Default',
             'username' => 'bob;x',
             'password' => 'P4ssword_+-',
-        ], false));
+        ])));
 
         $payload = $this->requestPayload(1);
         $this->assertSame('bob;x', $payload['websiteOwner']);
@@ -637,13 +639,13 @@ class ProviderTest extends CyberPanelTestCase
     {
         $this->queueJson(['Default'], ['createWebSiteStatus' => 1]);
 
-        $this->makeProvider()->create(CreateParams::create([
+        $this->makeProvider()->create($this->withoutValidation(CreateParams::create([
             'domain' => 'example.com',
             'email' => 'owner@example.com',
             'package_name' => 'Default',
             'username' => 'bob',
             'password' => 'nT}O5Bk1Y6}J-ap',
-        ], false));
+        ])));
 
         $payload = $this->requestPayload(1);
         $this->assertMatchesRegularExpression('/^nT\dO5Bk1Y6\dJ-ap$/', $payload['ownerPassword']);

@@ -10,18 +10,12 @@ use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Translation\ArrayLoader;
-use Illuminate\Translation\Translator;
-use Illuminate\Validation\Factory as ValidatorFactory;
-use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\RequestInterface;
-use Upmind\ProvisionBase\Provider\DataSet\RuleParser;
-use Upmind\ProvisionBase\Provider\DataSet\Validator as DataSetValidator;
 use Upmind\ProvisionProviders\SharedHosting\Data\GetLoginUrlParams;
 use Upmind\ProvisionProviders\SharedHosting\Enhance\Api;
 use Upmind\ProvisionProviders\SharedHosting\Enhance\Data\Configuration;
 use Upmind\ProvisionProviders\SharedHosting\Enhance\Provider;
+use Upmind\ProvisionProviders\SharedHosting\Tests\Unit\TestCase;
 
 /**
  * getLoginUrl() with `type` = `token`, against mocked Enhance API responses.
@@ -41,14 +35,6 @@ class LoginTokenTest extends TestCase
     {
         parent::setUp();
 
-        $factory = new ValidatorFactory(new Translator(new ArrayLoader(), 'en'));
-        $factory->resolver(function ($translator, $data, $rules, $messages, $customAttributes) use ($factory) {
-            return new DataSetValidator($factory, $translator, $data, $rules, $messages, $customAttributes);
-        });
-
-        Validator::swap($factory);
-        RuleParser::setValidator($factory->make([], []));
-
         $this->history = [];
     }
 
@@ -64,11 +50,11 @@ class LoginTokenTest extends TestCase
      */
     protected function makeProvider(array $responses): Provider
     {
-        $configuration = Configuration::create([
+        $configuration = $this->withoutValidation(Configuration::create([
             'hostname' => 'cp.example.com',
             'org_id' => 'reseller-org-id',
             'access_token' => 'access-token',
-        ], false);
+        ]));
 
         $stack = HandlerStack::create(new MockHandler($responses));
         $stack->push(Middleware::history($this->history));
@@ -105,12 +91,12 @@ class LoginTokenTest extends TestCase
             new Response(201, ['Content-Type' => 'application/json'], json_encode('session-token')),
         ]);
 
-        $result = $provider->getLoginUrl(GetLoginUrlParams::create([
+        $result = $provider->getLoginUrl($this->withoutValidation(GetLoginUrlParams::create([
             'customer_id' => 'customer-org-id',
             'username' => 'owner@example.com',
             'user_ip' => '192.0.2.1',
             'type' => 'token',
-        ], false));
+        ])));
 
         $this->assertSame('token', $result->type);
         $this->assertSame('session-token', $result->token);
