@@ -9,23 +9,18 @@ use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
-use Illuminate\Translation\ArrayLoader;
-use Illuminate\Translation\Translator;
-use Illuminate\Validation\Factory as ValidatorFactory;
-use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\RequestInterface;
 use Upmind\ProvisionBase\Exception\ProvisionFunctionError;
 use Upmind\ProvisionBase\Provider\DataSet\DataSet;
-use Upmind\ProvisionBase\Provider\DataSet\RuleParser;
 use Upmind\ProvisionProviders\SharedHosting\CyberPanel\Api;
 use Upmind\ProvisionProviders\SharedHosting\CyberPanel\Data\Configuration;
+use Upmind\ProvisionProviders\SharedHosting\Tests\Unit\TestCase;
 
 /**
  * Shared helpers for CyberPanel tests: a Guzzle client backed by a queue of
  * mocked responses, plus a record of every request sent.
  *
- * Data sets are built with validation disabled, and rule parsing is given a
- * standalone validator, so the tests don't need a Laravel application.
+ * Data sets validate against the base rules of the shared test case.
  */
 abstract class CyberPanelTestCase extends TestCase
 {
@@ -43,9 +38,6 @@ abstract class CyberPanelTestCase extends TestCase
     {
         parent::setUp();
 
-        $validatorFactory = new ValidatorFactory(new Translator(new ArrayLoader(), 'en'));
-        RuleParser::setValidator($validatorFactory->make([], []));
-
         $this->mockHandler = new MockHandler();
         $this->history = [];
     }
@@ -61,7 +53,7 @@ abstract class CyberPanelTestCase extends TestCase
             'username' => 'admin',
             'password' => 's3cret',
             'ssl_verify' => false,
-        ], $overrides), false);
+        ], $overrides));
     }
 
     protected function makeClient(string $baseUri = 'https://cp.example.com:8090/'): Client
@@ -122,14 +114,12 @@ abstract class CyberPanelTestCase extends TestCase
     }
 
     /**
-     * Read a result data set's values without triggering validation.
+     * Read a result data set's values. This validates the result.
      *
      * @return array<string, mixed>
      */
     protected function resultValues(DataSet $result): array
     {
-        $result->autoValidation(false);
-
         return $result->toArray();
     }
 

@@ -6,8 +6,8 @@ namespace Upmind\ProvisionProviders\SharedHosting\WHMv1;
 
 use Carbon\Carbon;
 use GuzzleHttp\Client;
-use GuzzleHttp\Exception\ConnectException;
-use GuzzleHttp\Exception\RequestException;
+use GuzzleHttp\Exception\NetworkException;
+use GuzzleHttp\Exception\ResponseException;
 use GuzzleHttp\Exception\TransferException;
 use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Promise\Utils as PromiseUtils;
@@ -22,7 +22,8 @@ use Upmind\ProvisionBase\Provider\DataSet\AboutData;
 use Upmind\ProvisionProviders\SharedHosting\Data\ChangePrimaryDomainParams;
 use Upmind\ProvisionProviders\SharedHosting\WHMv1\Api\Request;
 use Upmind\ProvisionProviders\SharedHosting\WHMv1\Api\Response;
-use Upmind\ProvisionBase\Result\ProviderResult;
+use Upmind\ProvisionBase\Result\Result;
+use Upmind\ProvisionBase\Result\ResultFactory;
 use Upmind\ProvisionProviders\SharedHosting\Data\AccountInfo;
 use Upmind\ProvisionProviders\SharedHosting\Data\AccountUsage;
 use Upmind\ProvisionProviders\SharedHosting\Data\AccountUsername;
@@ -78,9 +79,9 @@ class Provider extends SharedHosting implements ProviderInterface
      */
     public function testConfiguration(): EmptyResult
     {
-        $functionsResult = ProviderResult::createFromProviderOutput($this->listFunctions());
+        $functionsResult = ResultFactory::fromProviderOutput($this->listFunctions());
 
-        if ($functionsResult->getStatus() !== ProviderResult::STATUS_OK) {
+        if ($functionsResult->getStatus() !== Result::STATUS_OK) {
             $errorMessage = "Configuration is unable to list available API commands: "
                 . $functionsResult->getMessage();
 
@@ -193,7 +194,7 @@ class Provider extends SharedHosting implements ProviderInterface
                     return $this->finishCreate($params, $domain, $username, $password)
                         ->setMessage('Account creation in progress')
                         ->setDebug([
-                            'provider_exception' => ProviderResult::formatException(
+                            'provider_exception' => ResultFactory::formatException(
                                 $this->getFirstException($createException)
                             ),
                         ]);
@@ -424,7 +425,7 @@ class Provider extends SharedHosting implements ProviderInterface
                 if ($info->domain === $params->new_domain) {
                     return $info->setMessage('Primary domain updated')
                         ->setDebug([
-                            'provider_exception' => ProviderResult::formatException(
+                            'provider_exception' => ResultFactory::formatException(
                                 $this->getFirstException($t)
                             ),
                         ]);
@@ -497,7 +498,7 @@ class Provider extends SharedHosting implements ProviderInterface
                         // suspend succeeded
                         return $info->setMessage('Account suspension in progress')
                             ->setDebug([
-                                'provider_exception' => ProviderResult::formatException(
+                                'provider_exception' => ResultFactory::formatException(
                                     $this->getFirstException($suspendException)
                                 ),
                             ]);
@@ -532,7 +533,7 @@ class Provider extends SharedHosting implements ProviderInterface
                         // unsuspend succeeded
                         return $info->setMessage('Account unsuspension in progress')
                             ->setDebug([
-                                'provider_exception' => ProviderResult::formatException(
+                                'provider_exception' => ResultFactory::formatException(
                                     $this->getFirstException($unsuspendException)
                                 ),
                             ]);
@@ -997,11 +998,11 @@ class Provider extends SharedHosting implements ProviderInterface
      */
     protected function exceptionWasTimeout(Throwable $e): bool
     {
-        if ($e instanceof ConnectException && Str::contains($e->getMessage(), 'Operation timed out')) {
+        if ($e instanceof NetworkException && Str::contains($e->getMessage(), 'Operation timed out')) {
             return true;
         }
 
-        if ($e instanceof RequestException && $e->hasResponse()) {
+        if ($e instanceof ResponseException) {
             $httpCode = $e->getResponse()->getStatusCode();
 
             if ($httpCode === 524) {
@@ -1075,7 +1076,7 @@ class Provider extends SharedHosting implements ProviderInterface
             ];
 
             if ($e instanceof TransferException) {
-                if ($e instanceof RequestException && $e->hasResponse()) {
+                if ($e instanceof ResponseException) {
                     /** @var \Psr\Http\Message\ResponseInterface $response */
                     $response = $e->getResponse();
                     $responseBody = $response->getBody()->__toString();

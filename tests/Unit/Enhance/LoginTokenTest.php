@@ -10,25 +10,18 @@ use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
-use Illuminate\Support\Facades\Validator;
-use Illuminate\Translation\ArrayLoader;
-use Illuminate\Translation\Translator;
-use Illuminate\Validation\Factory as ValidatorFactory;
-use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\RequestInterface;
-use Upmind\ProvisionBase\Provider\DataSet\RuleParser;
-use Upmind\ProvisionBase\Provider\DataSet\Validator as DataSetValidator;
 use Upmind\ProvisionProviders\SharedHosting\Data\GetLoginUrlParams;
 use Upmind\ProvisionProviders\SharedHosting\Enhance\Api;
 use Upmind\ProvisionProviders\SharedHosting\Enhance\Data\Configuration;
 use Upmind\ProvisionProviders\SharedHosting\Enhance\Provider;
+use Upmind\ProvisionProviders\SharedHosting\Tests\Unit\TestCase;
 
 /**
  * getLoginUrl() with `type` = `token`, against mocked Enhance API responses.
  *
- * Params and configuration are built with validation disabled, and results are
- * validated by a standalone validator factory, so the tests don't need a
- * Laravel application.
+ * Params, configuration and results validate against the base rules of the
+ * shared test case.
  */
 class LoginTokenTest extends TestCase
 {
@@ -40,14 +33,6 @@ class LoginTokenTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-
-        $factory = new ValidatorFactory(new Translator(new ArrayLoader(), 'en'));
-        $factory->resolver(function ($translator, $data, $rules, $messages, $customAttributes) use ($factory) {
-            return new DataSetValidator($factory, $translator, $data, $rules, $messages, $customAttributes);
-        });
-
-        Validator::swap($factory);
-        RuleParser::setValidator($factory->make([], []));
 
         $this->history = [];
     }
@@ -68,7 +53,7 @@ class LoginTokenTest extends TestCase
             'hostname' => 'cp.example.com',
             'org_id' => 'reseller-org-id',
             'access_token' => 'access-token',
-        ], false);
+        ]);
 
         $stack = HandlerStack::create(new MockHandler($responses));
         $stack->push(Middleware::history($this->history));
@@ -110,7 +95,7 @@ class LoginTokenTest extends TestCase
             'username' => 'owner@example.com',
             'user_ip' => '192.0.2.1',
             'type' => 'token',
-        ], false));
+        ]));
 
         $this->assertSame('token', $result->type);
         $this->assertSame('session-token', $result->token);
